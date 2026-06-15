@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ParticleCanvas, type ParticleConfig } from "../components/ParticleCanvas";
@@ -12,6 +12,32 @@ export function HeroSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const canvasConfig = useRef<ParticleConfig>({ connectRadius: 120, connectOpacityScale: 0.1 });
+  const videoInRef = useRef<HTMLVideoElement>(null);
+  const videoOutRef = useRef<HTMLVideoElement>(null);
+  const [active, setActive] = useState<"in" | "out">("in");
+
+  // Start "in" video on mount
+  useEffect(() => {
+    videoInRef.current?.play().catch(() => {});
+  }, []);
+
+  // in.mp4 ends → play out.mp4
+  const handleInEnded = useCallback(() => {
+    const v = videoOutRef.current;
+    if (!v) return;
+    v.currentTime = 0;
+    v.play().catch(() => {});
+    setActive("out");
+  }, []);
+
+  // out.mp4 ends → loop back to in.mp4
+  const handleOutEnded = useCallback(() => {
+    const v = videoInRef.current;
+    if (!v) return;
+    v.currentTime = 0;
+    v.play().catch(() => {});
+    setActive("in");
+  }, []);
 
   useEffect(() => {
     const ctx = gsap.context(() => {
@@ -39,7 +65,6 @@ export function HeroSection() {
             if (contentRef.current) {
               contentRef.current.style.opacity = String(1 - self.progress * 1.2);
             }
-            /* densify connections as hero dissolves into network */
             canvasConfig.current.connectRadius = 120 + self.progress * 100;
             canvasConfig.current.connectOpacityScale = 0.1 + self.progress * 0.22;
           },
@@ -51,9 +76,75 @@ export function HeroSection() {
 
   return (
     <section ref={sectionRef} className="relative min-h-screen flex items-center justify-center overflow-hidden">
-      <ParticleCanvas configRef={canvasConfig} />
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_60%,rgba(0,216,255,0.04)_0%,transparent_70%)]" />
 
+      {/* ── Layer 1: Video background (in → out → in loop) ── */}
+      <video
+        ref={videoInRef}
+        muted
+        playsInline
+        onEnded={handleInEnded}
+        style={{
+          position: "absolute",
+          inset: 0,
+          width: "100%",
+          height: "100%",
+          objectFit: "cover",
+          objectPosition: "center center",
+          opacity: active === "in" ? 0.48 : 0,
+          transition: "opacity 0.5s ease",
+          pointerEvents: "none",
+        }}
+      >
+        <source src="/assets/Jenna in.mp4" type="video/mp4" />
+      </video>
+
+      <video
+        ref={videoOutRef}
+        muted
+        playsInline
+        onEnded={handleOutEnded}
+        style={{
+          position: "absolute",
+          inset: 0,
+          width: "100%",
+          height: "100%",
+          objectFit: "cover",
+          objectPosition: "center center",
+          opacity: active === "out" ? 0.48 : 0,
+          transition: "opacity 0.5s ease",
+          pointerEvents: "none",
+        }}
+      >
+        <source src="/assets/Jenna out.mp4" type="video/mp4" />
+      </video>
+
+      {/* ── Layer 2: Dark overlay — top/bottom darker, center breathable ── */}
+      <div
+        aria-hidden
+        className="absolute inset-0 pointer-events-none"
+        style={{
+          background:
+            "linear-gradient(180deg, rgba(5,8,22,0.75) 0%, rgba(5,8,22,0.35) 30%, rgba(5,8,22,0.3) 60%, rgba(5,8,22,0.82) 100%)",
+        }}
+      />
+
+      {/* ── Layer 3: Radial vignette ── */}
+      <div
+        aria-hidden
+        className="absolute inset-0 pointer-events-none"
+        style={{
+          background:
+            "radial-gradient(ellipse 80% 65% at 50% 50%, transparent 30%, rgba(5,8,22,0.55) 100%)",
+        }}
+      />
+
+      {/* ── Layer 4: Particle canvas (existing scroll-reactive network) ── */}
+      <ParticleCanvas configRef={canvasConfig} />
+
+      {/* ── Layer 5: Existing radial cyan glow ── */}
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_60%,rgba(0,216,255,0.04)_0%,transparent_70%)] pointer-events-none" />
+
+      {/* ── Content ── */}
       <div ref={contentRef} className="relative z-10 text-center px-6 max-w-5xl mx-auto pt-20">
         <p
           data-hero-el
@@ -65,18 +156,37 @@ export function HeroSection() {
         <h1
           data-hero-el
           className="text-white leading-[1.02] tracking-tight mb-6"
-          style={{ ...DISPLAY, fontSize: "clamp(2.8rem, 8vw, 6.5rem)", fontWeight: 300, opacity: 0, visibility: "hidden", transform: "translateY(36px)" }}
+          style={{
+            ...DISPLAY,
+            fontSize: "clamp(2.8rem, 8vw, 6.5rem)",
+            fontWeight: 300,
+            opacity: 0,
+            visibility: "hidden",
+            transform: "translateY(36px)",
+            textShadow: "0 2px 32px rgba(0,0,0,0.6)",
+          }}
         >
           Building Systems<br />That Think.
         </h1>
         <p
           data-hero-el
           className="text-[#AAB4C0] max-w-2xl mx-auto mb-12 leading-relaxed"
-          style={{ fontSize: "clamp(1rem, 2vw, 1.2rem)", fontWeight: 300, opacity: 0, visibility: "hidden", transform: "translateY(36px)" }}
+          style={{
+            fontSize: "clamp(1rem, 2vw, 1.2rem)",
+            fontWeight: 300,
+            opacity: 0,
+            visibility: "hidden",
+            transform: "translateY(36px)",
+            textShadow: "0 1px 12px rgba(0,0,0,0.5)",
+          }}
         >
           We design and deploy intelligence infrastructure for governments, enterprises, and communities navigating decisions at scale.
         </p>
-        <div data-hero-el className="flex flex-col sm:flex-row gap-4 justify-center" style={{ opacity: 0, visibility: "hidden", transform: "translateY(36px)" }}>
+        <div
+          data-hero-el
+          className="flex flex-col sm:flex-row gap-4 justify-center"
+          style={{ opacity: 0, visibility: "hidden", transform: "translateY(36px)" }}
+        >
           <a
             href="#contact"
             className="px-8 py-3.5 font-medium hover:opacity-90 transition-opacity"
@@ -92,13 +202,6 @@ export function HeroSection() {
             Explore Our Philosophy
           </a>
         </div>
-      </div>
-
-      <div className="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-3 pointer-events-none">
-        <span style={{ ...MONO, fontSize: "9px", letterSpacing: "0.35em", color: "rgba(170,180,192,0.5)" }}>
-          SCROLL
-        </span>
-        <div className="w-px h-10 bg-gradient-to-b from-[#00D8FF]/40 to-transparent" />
       </div>
     </section>
   );

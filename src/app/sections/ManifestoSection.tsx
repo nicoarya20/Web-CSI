@@ -89,17 +89,11 @@ export function ManifestoSection() {
     setPlaying(false);
   }, []);
 
-  // Auto-advance
+  // Auto-advance with loop
   useEffect(() => {
     if (!playing) return;
     const timer = setInterval(() => {
-      setIdx((prev) => {
-        if (prev >= MANIFESTO.length - 1) {
-          setPlaying(false);
-          return prev;
-        }
-        return prev + 1;
-      });
+      setIdx((prev) => (prev + 1) % MANIFESTO.length);
     }, AUTO_MS);
     return () => clearInterval(timer);
   }, [playing]);
@@ -251,10 +245,7 @@ export function ManifestoSection() {
           </button>
 
           <button
-            onClick={() => {
-              if (atEnd && !playing) { setIdx(0); setPlaying(true); }
-              else setPlaying((p) => !p);
-            }}
+            onClick={() => setPlaying((p) => !p)}
             style={{
               ...MONO,
               fontSize: "9px",
@@ -269,20 +260,19 @@ export function ManifestoSection() {
               textAlign: "center",
             }}
           >
-            {playing ? "PAUSE" : atEnd ? "REPLAY" : "PLAY"}
+            {playing ? "PAUSE" : "PLAY"}
           </button>
 
           <button
-            onClick={() => { setPlaying(false); setIdx((p) => Math.min(p + 1, MANIFESTO.length - 1)); }}
-            disabled={atEnd}
+            onClick={() => { setPlaying(false); setIdx((p) => (p + 1) % MANIFESTO.length); }}
             style={{
               ...MONO,
               fontSize: "9px",
               letterSpacing: "0.2em",
-              color: atEnd ? "rgba(0,216,255,0.18)" : "rgba(0,216,255,0.55)",
+              color: "rgba(0,216,255,0.55)",
               background: "none",
               border: "none",
-              cursor: atEnd ? "default" : "pointer",
+              cursor: "pointer",
               transition: "color 0.3s",
               padding: "6px 0",
             }}

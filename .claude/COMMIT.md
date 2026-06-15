@@ -71,6 +71,42 @@ Setelah selesai, beri tahu user:
 - Commit message yang dipakai
 - Link/instruksi untuk membuat PR (jika diketahui remote URL-nya)
 
+## 8. Tanya user: mau merge ke `stg`?
+
+Setelah memberikan ringkasan di langkah 7, **tanya user** dengan pertanyaan berikut:
+
+> Mau lanjut merge ke branch `stg`? Ketik **y** untuk lanjut, **n** atau **Esc** untuk batal.
+
+- **Jika user menjawab `y`**: lanjut ke langkah 9.
+- **Jika user menjawab `n`, `Esc`, atau tidak menjawab**: berhenti di sini. Jangan lakukan merge. Sampaikan bahwa proses selesai tanpa merge ke `stg`.
+
+## 9. Merge ke branch `stg` (hanya jika user konfirmasi `y`)
+
+Jalankan langkah berikut secara berurutan:
+
+```bash
+# 1. Pastikan stg sudah ada di remote, jika belum buat dulu
+git fetch origin
+
+# 2. Pindah ke branch stg
+git checkout stg
+
+# 3. Pull update terbaru dari stg
+git pull origin stg
+
+# 4. Merge branch feature ke stg (no fast-forward agar history jelas)
+git merge --no-ff <nama-branch-feature> -m "merge(<nama-branch-feature>): merge ke stg"
+
+# 5. Push stg ke remote
+git push origin stg
+
+# 6. Kembali ke branch feature
+git checkout <nama-branch-feature>
+```
+
+- **Jika merge CONFLICT**: berhenti, laporkan conflict ke user, jangan push. Minta instruksi sebelum melanjutkan.
+- **Jika merge BERHASIL**: sampaikan ke user bahwa branch sudah ter-merge ke `stg` dan push berhasil.
+
 ---
 
 ## Aturan tambahan
